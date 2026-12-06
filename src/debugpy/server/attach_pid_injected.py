@@ -15,6 +15,7 @@ def attach(setup) -> None:
     log = None
     try:
         import sys
+        import time
 
         if "threading" not in sys.modules:
             try:
@@ -66,6 +67,13 @@ def attach(setup) -> None:
         py_db = pydevd.get_global_debugger()
         if py_db is not None:
             py_db.dispose_and_kill_all_pydevd_threads(wait=False)
+            # If the previous session is still being disposed on another thread (its
+            # client just disconnected), that thread unregisters it only when it is
+            # done. Until then pydevd.settrace() would reuse it instead of connecting
+            # to the new adapter.
+            deadline = time.monotonic() + 5
+            while pydevd.get_global_debugger() is py_db and time.monotonic() < deadline:
+                time.sleep(0.01)
 
         if setup["log_to"] is not None:
             debugpy.log_to(setup["log_to"])
