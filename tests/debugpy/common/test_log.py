@@ -5,7 +5,12 @@
 import subprocess
 import sys
 
+import pytest
 
+
+# On Windows, lldb is not used, and on Python 3.10 and 3.11 platform.uname() itself
+# runs "ver" as a child process.
+@pytest.mark.skipif(sys.platform == "win32", reason="lldb is not used on Windows")
 def test_import_starts_no_child_process():
     # When attaching to a PID with lldb on Linux, the injected code runs inside an lldb
     # expression, and lldb aborts that expression if the process starts a child process
