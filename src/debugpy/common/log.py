@@ -60,7 +60,10 @@ class LogFile(object):
             _update_levels()
             info(
                 "{0} {1}\n{2} {3} ({4}-bit)\ndebugpy {5}",
-                platform.platform(),
+                # Not platform.platform(): it runs "uname -p" as a child process, and when
+                # debugpy is injected into a process with lldb (attach to PID on Linux), lldb
+                # stops on that vfork and aborts the injection.
+                platform.system() + " " + platform.release(),
                 platform.machine(),
                 platform.python_implementation(),
                 platform.python_version(),
