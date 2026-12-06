@@ -1,0 +1,61 @@
+# Test branch only, not for merging: checks debugpy's Linux attach-to-PID with lldb on x86_64.
+# Uses the published debugpy 1.8.22 x86_64 wheel from PyPI, inside python:3.X containers.
+name: lldb attach check (x86_64)
+
+on:
+  push:
+    branches: [lldb-x86-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    name: py${{ matrix.python }} ${{ matrix.case }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.14"]
+        case: [lldb, lldb-logfix, gdb]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Attach with a DAP client, then set breakpoints on two threads
+        env:
+          PYV: ${{ matrix.python }}
+          CASE: ${{ matrix.case }}
+        run: |
+          uname -m
+          case "$CASE" in
+            lldb)        opts="-e INJECTOR=lldb -e PREFER_LLDB=1" ;;
+            lldb-logfix) opts="-e INJECTOR=lldb -e PREFER_LLDB=1 -e PATCH_LOG=1" ;;
+            gdb)         opts="-e INJECTOR=gdb" ;;
+          esac
+          dargs=""
+          [ "$PYV" = "3.14" ] && dargs="--disable-sys-remote-exec"
+          docker run --rm --cap-add=SYS_PTRACE $opts -e DEBUGPY_ARGS="$dargs" \
+            -v "$PWD/attach-adapter-test.sh":/run.sh:ro "python:$PYV" bash /run.sh stock 2>&1 \
+            | grep -v -E "frozen|Debugging will proceed" | tee result.log
+          {
+            echo "### py$PYV $CASE"
+            grep -E "^== |threads seen|BREAKPOINT|RESULT|target still|attach did not|target:" result.log | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  detail:
+    name: py3.12 lldb transcript (log fix ${{ matrix.fix == '1' && 'on' || 'off' }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        fix: ["", "1"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: lldb's own transcript of the injection
+        env:
+          FIX: ${{ matrix.fix }}
+        run: |
+          docker run --rm --cap-add=SYS_PTRACE -e PATCH_LOG="$FIX" \
+            -v "$PWD/lldb-detail.sh":/run.sh:ro python:3.12 bash /run.sh stock 2>&1 \
+            | grep -v -E "frozen|Debugging will proceed" | tee result.log
+          { echo "### lldb transcript, log fix: ${FIX:-off}"; sed 's/^/    /' result.log; } >> "$GITHUB_STEP_SUMMARY"
