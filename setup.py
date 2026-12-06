@@ -122,6 +122,8 @@ def override_build_py(cmds):
                 return plat == "linux-i686"
             if tail_is("-x86_64-linux-gnu.so", "_linux_amd64.so"):
                 return plat == "linux-x86_64"
+            if tail_is("-aarch64-linux-gnu.so", "_linux_aarch64.so"):
+                return plat == "linux-aarch64"
             return True
 
         vendored_files[:] = list(filter(is_applicable, vendored_files))

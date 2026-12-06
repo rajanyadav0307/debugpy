@@ -194,6 +194,12 @@ def get_python_helper_lib_filename():
         extension = ".so"
         suffix_64 = "amd64"
         suffix_32 = "x86"
+        if arch.lower() in ("aarch64", "arm64"):
+            # 64-bit Arm: built as attach_linux_aarch64.so (see linux_and_mac/compile_linux.sh).
+            if not IS_64BIT_PROCESS:
+                pydev_log.info("Unable to set trace to all threads in a 32-bit process in arch: %s", arch)
+                return None
+            suffix_64 = "aarch64"
 
     elif IS_MAC:
         extension = ".dylib"
@@ -204,7 +210,7 @@ def get_python_helper_lib_filename():
         pydev_log.info("Unable to set trace to all threads in platform: %s", sys.platform)
         return None
 
-    if arch.lower() not in ("arm64", "amd64", "x86", "x86_64", "i386", "x86"):
+    if arch.lower() not in ("arm64", "aarch64", "amd64", "x86", "x86_64", "i386", "x86"):
         # We don't support this processor by default. Still, let's support the case where the
         # user manually compiled it himself with some heuristics.
         #
@@ -238,7 +244,7 @@ def get_python_helper_lib_filename():
         else:  # Heuristic: there's one additional library which doesn't seem to be our own. Find the odd one.
             filtered = [name for name in found if not name.endswith((suffix_64 + extension, suffix_32 + extension))]
             if len(filtered) == 1:  # If more than one is available we can't be sure...
-                filename = os.path.join(libdir, found[0])
+                filename = os.path.join(libdir, filtered[0])
 
         if filename is None:
             pydev_log.info("Unable to set trace to all threads in arch: %s (did not find a %s lib in %s).", arch, expected_name, libdir)

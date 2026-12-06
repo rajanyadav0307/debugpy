@@ -63,6 +63,11 @@ jobs:
             script: src/debugpy/_vendored/pydevd/pydevd_attach_to_process/linux_and_mac/compile_linux.sh
             working-directory: .
             contents: src/debugpy/_vendored/pydevd/pydevd_attach_to_process/*.so
+          - os: Linux-arm64
+            image: ubuntu-24.04-arm
+            script: src/debugpy/_vendored/pydevd/pydevd_attach_to_process/linux_and_mac/compile_linux.sh
+            working-directory: .
+            contents: src/debugpy/_vendored/pydevd/pydevd_attach_to_process/*.so
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -91,11 +96,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [Linux, macOS, Windows]
+        os: [Linux, Linux-arm64, macOS, Windows]
         python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
           - os: Linux
             image: ubuntu-latest
+          - os: Linux-arm64
+            image: ubuntu-24.04-arm
           - os: macOS
             image: macos-latest
           - os: Windows

@@ -28,9 +28,10 @@ WINDOWS_BINARIES = [
 ] + ["pydevd/_pydevd_bundle/pydevd_cython.cp311-win_arm64.pyd"]
 LINUX_X86 = ["pydevd/attach_linux_x86.so", "pydevd/speedups-i386-linux-gnu.so"]
 LINUX_X64 = ["pydevd/attach_linux_amd64.so", "pydevd/speedups-x86_64-linux-gnu.so"]
+LINUX_ARM64 = ["pydevd/attach_linux_aarch64.so", "pydevd/speedups-aarch64-linux-gnu.so"]
 MAC = ["pydevd/attach.dylib"]
 SOURCE = ["pydevd/pydevd.py"]
-FILES = WINDOWS_BINARIES + LINUX_X86 + LINUX_X64 + MAC + SOURCE
+FILES = WINDOWS_BINARIES + LINUX_X86 + LINUX_X64 + LINUX_ARM64 + MAC + SOURCE
 
 
 @pytest.fixture
@@ -85,7 +86,7 @@ def packaging_command(tmp_path, monkeypatch):
         ("win-arm64", WINDOWS_BINARIES + SOURCE),
         ("linux-i686", LINUX_X86 + SOURCE),
         ("linux-x86_64", LINUX_X64 + SOURCE),
-        ("linux-aarch64", SOURCE),
+        ("linux-aarch64", LINUX_ARM64 + SOURCE),
         ("macosx-11.0-arm64", MAC + SOURCE),
         ("macosx-10.9-x86_64", MAC + SOURCE),
     ],

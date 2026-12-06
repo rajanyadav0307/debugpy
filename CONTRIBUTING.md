@@ -200,6 +200,23 @@ selecting a target-matching helper does not establish that Windows can execute
 that helper from every host architecture. Native ARM64 runtime/release validation
 is still required even when cross-compilation succeeds on x64.
 
+## Linux arm64 native helper
+
+On Linux arm64 (`aarch64`), `compile_linux.sh` builds `attach_linux_aarch64.so`,
+and `build_attach_binaries.py` runs it when that file is missing. Wheels built for
+`linux-aarch64` include it; wheels for other platforms leave it out.
+
+On arm64, debugpy looks only for `attach_linux_aarch64.so` and never falls back to
+`attach_linux_amd64.so`. A helper built by hand under another name is not picked
+up, so rebuild it with `compile_linux.sh`. Only 64-bit processes are supported.
+
+The PR validation workflow builds the helper and runs the tests on GitHub's
+`ubuntu-24.04-arm` runners. Run the portable selection and packaging tests with:
+
+```sh
+python -m pytest -n0 tests/tests/test_packaging.py tests/debugpy/server/test_add_code_to_python_process.py tests/debugpy/server/test_linux_helpers.py
+```
+
 ## Updating pydevd
 
 Pydevd (at src/debugpy/_vendored/pydevd) is a subrepo of https://github.com/fabioz/PyDev.Debugger. We use the [subrepo](https://github.com/ingydotnet/git-subrepo) to have a copy of pydevd inside of debugpy

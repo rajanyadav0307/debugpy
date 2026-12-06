@@ -198,6 +198,59 @@ def test_windows_target_filename_missing_or_unsupported(acpp, monkeypatch):
 
 
 @pytest.fixture
+def linux(acpp, monkeypatch):
+    """Makes get_target_filename() behave as on Linux, on the given machine."""
+    monkeypatch.setattr(acpp, "IS_WINDOWS", False)
+    monkeypatch.setattr(acpp, "IS_LINUX", True)
+    monkeypatch.setattr(acpp, "IS_MAC", False)
+
+    def set_machine(machine):
+        monkeypatch.setattr(acpp.platform, "machine", lambda: machine)
+
+    return set_machine
+
+
+@pytest.mark.parametrize(
+    "machine, suffix",
+    [("x86_64", "amd64"), ("aarch64", "aarch64"), ("arm64", "aarch64")],
+)
+def test_linux_target_filename(acpp, linux, machine, suffix):
+    linux(machine)
+    with mock.patch.object(acpp.os.path, "exists", return_value=True):
+        filename = acpp.get_target_filename(is_target_process_64=True)
+    assert os.path.basename(filename) == f"attach_linux_{suffix}.so"
+
+
+def test_linux_aarch64_does_not_load_another_architecture(acpp, linux):
+    # The universal wheel ships attach_linux_amd64.so; it must not be used on Arm.
+    linux("aarch64")
+    with mock.patch.object(
+        acpp.os.path,
+        "exists",
+        side_effect=lambda path: not path.endswith("attach_linux_aarch64.so"),
+    ):
+        with mock.patch.object(
+            acpp.os, "listdir", return_value=["attach_linux_amd64.so"]
+        ):
+            assert acpp.get_target_filename(is_target_process_64=True) is None
+
+
+def test_linux_aarch64_32bit_target_is_unsupported(acpp, linux):
+    linux("aarch64")
+    with mock.patch.object(acpp.os.path, "exists", return_value=True):
+        assert acpp.get_target_filename(is_target_process_64=False) is None
+
+
+def test_unknown_architecture_uses_the_one_extra_library(acpp, linux):
+    linux("riscv64")
+    found = ["attach_linux_amd64.so", "attach_linux_x86.so", "attach_mine.so"]
+    with mock.patch.object(acpp.os, "listdir", return_value=found):
+        with mock.patch.object(acpp.os.path, "exists", return_value=True):
+            filename = acpp.get_target_filename(is_target_process_64=True)
+    assert os.path.basename(filename) == "attach_mine.so"
+
+
+@pytest.fixture
 def windows_kernel(acpp, monkeypatch):
     memory = acpp.ctypes.create_string_buffer(2048)
     kernel = SimpleNamespace(
